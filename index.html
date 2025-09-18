@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Learning Toolkit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #111827; --bg-secondary: #1f2937; --bg-tertiary: #374151;
+            --border-color: #4b5563; --text-primary: #f8fafc; --text-secondary: #94a3b8;
+            --accent-color: #3b82f6; --accent-hover: #2563eb;
+            --accent-glow: color-mix(in srgb, var(--accent-color) 25%, transparent);
+            --red-color: #ef4444; --red-hover: #dc2626;
+            --yellow-color: #f59e0b; --yellow-hover: #d97706;
+            --green-color: #22c55e; --green-hover: #16a34a;
+        }
+        .light-theme {
+            --bg-primary: #f1f5f9; --bg-secondary: #ffffff; --bg-tertiary: #e2e8f0;
+            --border-color: #cbd5e1; --text-primary: #0f172a; --text-secondary: #475569;
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', sans-serif; background-color: var(--bg-primary);
+            color: var(--text-primary); transition: background-color 0.3s, color 0.3s;
+            text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+        }
+        h1, h2 { font-weight: 700; }
+        .card {
+            background-color: var(--bg-secondary); border-radius: 0.75rem; padding: 1.5rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color); transition: all 0.3s ease;
+        }
+        .input-field, .select-field {
+            background-color: var(--bg-tertiary); border: 1px solid var(--border-color);
+            color: var(--text-primary); border-radius: 0.5rem; padding: 0.75rem;
+            width: 100%; transition: all 0.2s ease-in-out;
+        }
+        .input-field:focus, .select-field:focus {
+            outline: none; border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .btn {
+            background-color: var(--accent-color); color: white; padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem; font-weight: 600; transition: all 0.2s ease-in-out;
+            border: none; cursor: pointer; display: flex; align-items: center;
+            justify-content: center; gap: 0.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .btn:hover {
+            background-color: var(--accent-hover); transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+        .btn:active { transform: translateY(0); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .btn:disabled { background-color: var(--bg-tertiary); color: var(--text-secondary); cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-secondary { background-color: var(--bg-tertiary); color: var(--text-primary); }
+        .btn-secondary:hover { background-color: color-mix(in srgb, var(--bg-tertiary) 80%, black); box-shadow: none; transform: none;}
+        .btn-yellow { background-color: var(--yellow-color); } .btn-yellow:hover { background-color: var(--yellow-hover); box-shadow: 0 4px 12px color-mix(in srgb, var(--yellow-color) 25%, transparent);}
+        .btn-red { background-color: var(--red-color); } .btn-red:hover { background-color: var(--red-hover); box-shadow: 0 4px 12px color-mix(in srgb, var(--red-color) 25%, transparent);}
+        
+        .timer-container { min-height: 258px; }
+        .timer-circle-container {
+            position: relative; width: 220px; height: 220px; margin: 1rem auto;
+            transform: scale(1); transition: transform 0.3s ease-in-out;
+        }
+        .timer-circle-container.paused { transform: scale(0.95); }
+        .timer-circle-svg {
+            transform: rotate(-90deg); width: 100%; height: 100%;
+            filter: drop-shadow(0 4px 10px var(--accent-glow)); transition: filter 0.5s ease;
+        }
+        .timer-circle-bg { stroke: var(--bg-tertiary); stroke-width: 3; fill: transparent; }
+        .timer-circle-bg.running { animation: timer-pulse 2s infinite ease-in-out; }
+        .timer-circle-progress { stroke: var(--accent-color); stroke-width: 5; fill: transparent; stroke-linecap: round; }
+        @keyframes timer-pulse { 50% { stroke-width: 3.5; opacity: 0.8; } }
+
+        .timer-display-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+        }
+        #timer-display { font-size: 3.5rem; font-weight: 300; letter-spacing: 0.05em; line-height: 1; color: var(--text-primary); transition: color 0.5s, opacity 0.2s; }
+        #timer-status, #timer-next-phase { transition: opacity 0.3s ease; opacity: 1; }
+        #timer-status.hidden, #timer-next-phase.hidden { opacity: 0; }
+        #timer-status { font-size: 1rem; font-weight: 600; margin-top: 0.5rem; }
+        #timer-next-phase { font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;}
+
+        .stopwatch-display-container {
+            display: flex; justify-content: center; align-items: center;
+            height: 258px; font-family: 'Inter', monospace;
+        }
+        #stopwatch-display {
+            font-size: 4.5rem; font-weight: 200; letter-spacing: 0.08em;
+            line-height: 1; color: var(--text-primary);
+        }
+        
+        .bloom-tag { color: white; padding: 4px 10px; border-radius: 99px; font-size: 0.7rem; font-weight: 500; }
+        .bloom-tag-remembering { background-color: #7c3aed; }
+        .bloom-tag-understanding { background-color: #2563eb; }
+        .bloom-tag-applying { background-color: #16a34a; }
+        .bloom-tag-analyzing { background-color: #d97706; }
+        .bloom-tag-evaluating { background-color: #dc2626; }
+        .bloom-tag-creating { background-color: #db2777; }
+
+        .modal-backdrop {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.7); display: flex;
+            align-items: center; justify-content: center; z-index: 50;
+            backdrop-filter: blur(4px); animation: fadeIn 0.3s ease;
+        }
+        .modal-content { animation: slideIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        .chevron-icon { transition: transform 0.2s; }
+        .date-group-toggle.open .chevron-icon { transform: rotate(180deg); }
+        .progress-bar { background-color: var(--bg-tertiary); border-radius: 99px; overflow: hidden;}
+        .progress-bar-inner { background: linear-gradient(90deg, var(--accent-color), var(--accent-hover)); height: 100%; transition: width 0.5s ease-in-out, background 0.5s; }
+        .tag { background-color: var(--bg-tertiary); color: var(--text-secondary); padding: 2px 8px; border-radius: 99px; font-size: 0.75rem; }
+        .toggle-switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--bg-tertiary); transition: .4s; border-radius: 24px; }
+        .toggle-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: var(--text-secondary); transition: .4s; border-radius: 50%; }
+        input:checked + .toggle-slider { background-color: color-mix(in srgb, var(--accent-color) 40%, transparent); }
+        input:checked + .toggle-slider:before { transform: translateX(20px); background-color: var(--accent-color); }
+        .collapsible-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
+        .collapsible-content.open { max-height: 1000px; }
+        .settings-group { border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 1rem; }
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        .log-accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.5s ease-in-out; }
+        
+        #backup-notification-banner {
+            display: flex;
+            background-color: color-mix(in srgb, var(--yellow-color) 10%, var(--bg-tertiary));
+            opacity: 0;
+            transform: translateY(-20px) scale(0.98);
+            max-height: 0;
+            padding: 0 1rem;
+            margin-bottom: 0;
+            overflow: hidden;
+            transition: all 0.4s ease-in-out;
+            border: 1px solid var(--yellow-color);
+        }
+        #backup-notification-banner.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            max-height: 200px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        #help-fab {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            width: 56px;
+            height: 56px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 4px 12px var(--accent-glow);
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+        #help-fab:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 8px 20px var(--accent-glow);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 md:p-8">
+    <div id="backup-notification-banner" class="hidden rounded-lg p-4 items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0" style="color: var(--yellow-color);"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <p class="text-sm">
+                <strong>Important:</strong> Your session data is saved only in this browser. To prevent data loss, please use the <strong class="font-semibold">Export CSV</strong> button in Settings to create regular backups.
+            </p>
+        </div>
+        <button data-action="dismiss-backup-notice" aria-label="Dismiss notice" class="p-1 rounded-full text-secondary hover:text-primary hover:bg-white/10 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+    </div>
+
+    <div id="modal-container"></div>
+    <div class="max-w-7xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold">Advanced Learning Toolkit</h1>
+            <p class="text-secondary mt-2">Log your study sessions based on Bloom's Taxonomy of learning.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-1 space-y-6">
+                <div class="card">
+                     <div class="flex justify-between items-center relative">
+                        <h2 class="text-xl">Settings</h2>
+                         <button id="settings-toggle-btn" aria-label="Toggle Settings" class="text-secondary hover:text-primary transition-transform">
+                            <svg class="chevron-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                         </button>
+                     </div>
+                     <div id="settings-panel" class="collapsible-content">
+                        <div class="settings-group">
+                            <label for="api-key-input" class="text-sm text-secondary">AI API Key (Gemini)</label>
+                            <input type="password" id="api-key-input" class="input-field mt-1" placeholder="Enter your API key...">
+                            <button id="save-api-key-btn" class="btn w-full btn-secondary text-sm !py-2 mt-2">Save Key</button>
+                        </div>
+                        <div class="settings-group flex justify-between items-center">
+                            <label for="theme-toggle" class="text-secondary">Light Theme</label>
+                            <label class="toggle-switch"><input type="checkbox" id="theme-toggle"><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="settings-group grid grid-cols-2 gap-2">
+                             <button id="import-csv-btn" class="btn btn-secondary w-full">Import CSV</button>
+                             <button id="export-csv-btn" class="btn btn-secondary w-full">Export CSV</button>
+                             <input type="file" id="csv-file-input" class="hidden" accept=".csv">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="flex items-center gap-2 p-1 rounded-lg mb-4" style="background-color: var(--bg-primary);">
+                       <button id="mode-stopwatch" class="btn-mode flex-1 !py-1 !px-3 !text-sm !rounded-md transition-colors">Stopwatch</button>
+                       <button id="mode-pomodoro" class="btn-mode flex-1 !py-1 !px-3 !text-sm !rounded-md transition-colors">Pomodoro</button>
+                    </div>
+                    
+                    <div id="pomodoro-settings-panel" class="collapsible-content mb-4">
+                        <div class="border-t border-b py-3" style="border-color: var(--border-color);">
+                             <h3 class="text-md font-semibold mb-3 text-center">Pomodoro Settings (Minutes)</h3>
+                             <div class="grid grid-cols-3 gap-3 text-center text-sm items-end">
+                                <div>
+                                    <label for="pomodoro-work-duration" class="text-secondary block mb-1">Work</label>
+                                    <input type="number" id="pomodoro-work-duration" class="input-field !p-2 !text-center">
+                                </div>
+                                <div>
+                                    <label for="pomodoro-short-break-duration" class="text-secondary block mb-1">Short Break</label>
+                                    <input type="number" id="pomodoro-short-break-duration" class="input-field !p-2 !text-center">
+                                </div>
+                                <div>
+                                    <label for="pomodoro-long-break-duration" class="text-secondary block mb-1">Long Break</label>
+                                    <input type="number" id="pomodoro-long-break-duration" class="input-field !p-2 !text-center">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="timer-subject" class="input-field" placeholder="Study Subject...">
+                            <button id="get-summary-btn" aria-label="Get AI-powered summary" title="Get AI-powered summary for the subject" class="btn btn-secondary !p-2.5">✨</button>
+                        </div>
+                        <input type="text" id="timer-tags" class="input-field" placeholder="Tags (comma-separated)...">
+                        <div>
+                            <label for="bloom-level-select" class="text-sm text-secondary mb-1 block">Learning Level (Bloom)</label>
+                            <select id="bloom-level-select" class="select-field"></select>
+                        </div>
+                    </div>
+                    
+                    <div class="timer-container">
+                        <div id="timer-circle-container" class="timer-circle-container">
+                             <svg class="timer-circle-svg" viewBox="0 0 100 100">
+                                <circle id="timer-circle-bg" class="timer-circle-bg" cx="50" cy="50" r="45"></circle>
+                                <circle id="timer-progress-ring" class="timer-circle-progress" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"></circle>
+                            </svg>
+                            <div class="timer-display-container">
+                                <p id="timer-display" class="font-mono">00:00</p>
+                                <p id="timer-status" class="hidden"></p>
+                                <p id="timer-next-phase" class="hidden"></p>
+                            </div>
+                        </div>
+                        <div id="stopwatch-display-container" class="stopwatch-display-container hidden">
+                            <p id="stopwatch-display">00:00:00</p>
+                        </div>
+                    </div>
+
+                    <div id="timer-controls" class="space-y-2 pt-1">
+                        <button id="start-btn" class="btn w-full">Start Session</button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="pause-btn" class="btn btn-yellow w-full hidden">Pause</button>
+                            <button id="resume-btn" class="btn btn-yellow w-full hidden">Resume</button>
+                        </div>
+                        <button id="end-btn" class="btn btn-red w-full hidden">End & Review</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-6">
+                <div class="card flex flex-col" style="min-height: 400px;">
+                    <div class="flex justify-between items-center mb-4 border-b pb-2 flex-shrink-0" style="border-color: var(--border-color);">
+                        <h2 class="text-xl">Session Log</h2>
+                        <input type="text" id="tag-filter-input" class="input-field !w-48 !py-1.5" placeholder="Search sessions...">
+                        <button id="clear-all-btn" class="text-sm text-red-400 hover:text-red-300 transition-colors px-2 py-1 rounded">Clear All</button>
+                    </div>
+                    <div id="session-log-container" class="overflow-y-auto flex-grow space-y-2">
+                    </div>
+                </div>
+                
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="card">
+                        <h2 class="text-xl mb-4">Weekly Goal</h2>
+                        <div class="flex items-center gap-4 mb-4">
+                            <input type="number" id="weekly-goal-input" class="input-field w-24" min="1">
+                            <label for="weekly-goal-input" class="text-secondary">hours</label>
+                            <button id="set-goal-btn" class="btn flex-grow">Set Goal</button>
+                        </div>
+                        <div class="progress-bar w-full h-4">
+                            <div id="goal-progress-bar" class="progress-bar-inner"></div>
+                        </div>
+                        <p id="goal-progress-text" class="text-center text-sm mt-2 text-secondary">No goal set.</p>
+                        <div class="relative h-28 mt-4 flex items-center justify-center">
+                            <canvas id="goal-chart"></canvas>
+                            <div id="goal-chart-text" class="absolute flex flex-col items-center justify-center pointer-events-none">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="flex justify-between items-center mb-4 border-b pb-2" style="border-color: var(--border-color);">
+                            <h2 class="text-xl">Overall Stats</h2>
+                            <div class="relative">
+                                <button id="stats-settings-btn" aria-label="Stats Settings" class="text-secondary hover:text-primary"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg></button>
+                                <div id="stats-settings-panel" class="absolute right-0 mt-2 w-56 rounded-md shadow-lg z-30 hidden p-2 card"></div>
+                            </div>
+                        </div>
+                         <div id="stats-container" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl">Study Report</h2>
+                        <div class="flex items-center gap-1 p-1 rounded-lg" style="background-color: var(--bg-primary);">
+                           <button id="chart-weekly-btn" class="btn-mode flex-1 !py-1 !px-3 !text-sm !rounded-md transition-colors">Weekly</button>
+                           <button id="chart-monthly-btn" class="btn-mode flex-1 !py-1 !px-3 !text-sm !rounded-md transition-colors">Monthly</button>
+                        </div>
+                    </div>
+                    <div class="relative h-72">
+                        <canvas id="report-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+    
+    <a id="help-fab" href="https://t.me/pleas" target="_blank" title="Help & Support">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+    </a>
+
+    <script>
+    (function() {
+        const LOCAL_STORAGE_KEYS = {
+            SESSIONS: 'study-tracker-sessions-v14',
+            STATS_PREFS: 'study-tracker-stats-prefs-v8',
+            THEME: 'study-tracker-theme-v8',
+            GOAL: 'study-tracker-goal-v8',
+            TIMER_MODE: 'study-tracker-timer-mode-v8',
+            API_KEY: 'study-tracker-api-key-v7',
+            POMODORO_SETTINGS: 'study-tracker-pomodoro-settings-v6',
+            BACKUP_NOTICE_DISMISSED_AT: 'study-tracker-backup-dismiss-v1',
+        };
+
+        const BLOOM_TAXONOMY = {
+            remembering:   { label: "Remembering",   prompt: "List three key points you remember from this session.",                  class: "bloom-tag-remembering" },
+            understanding: { label: "Understanding", prompt: "Explain the main concept of this session in your own simple words.",  class: "bloom-tag-understanding" },
+            applying:      { label: "Applying",      prompt: "Design a practical example or a new exercise using this knowledge.",    class: "bloom-tag-applying" },
+            analyzing:     { label: "Analyzing",     prompt: "Break down the topic into its main components and explain their relationship.", class: "bloom-tag-analyzing" },
+            evaluating:    { label: "Evaluating",    prompt: "What was the most important and challenging part of this session, and why?", class: "bloom-tag-evaluating" },
+            creating:      { label: "Creating",      prompt: "Based on what you learned, propose a new idea, project, or question.",   class: "bloom-tag-creating" }
+        };
+
+        const STAT_CONFIG = {
+            total:      { label: 'Total Study Time',    value: '00:00:00', color: 'text-blue-400' },
+            dailyAvg:   { label: 'Daily Average',       value: '00:00:00', color: 'text-green-400' },
+            sessionAvg: { label: 'Session Avg Length',  value: '00:00:00', color: 'text-indigo-400' },
+            stdDev:     { label: 'Consistency (Std Dev)', value: '0.0 h', color: 'text-yellow-400' },
+        };
+
+        const dom = {
+            root: document.documentElement,
+            body: document.body,
+            modalContainer: document.getElementById('modal-container'),
+            backupBanner: document.getElementById('backup-notification-banner'),
+            timer: {
+                subject: document.getElementById('timer-subject'),
+                tags: document.getElementById('timer-tags'),
+                display: document.getElementById('timer-display'),
+                status: document.getElementById('timer-status'),
+                nextPhase: document.getElementById('timer-next-phase'),
+                progressRing: document.getElementById('timer-progress-ring'),
+                circleContainer: document.getElementById('timer-circle-container'),
+                circleBg: document.getElementById('timer-circle-bg'),
+                stopwatchDisplayContainer: document.getElementById('stopwatch-display-container'),
+                stopwatchDisplay: document.getElementById('stopwatch-display'),
+                bloomSelector: document.getElementById('bloom-level-select'),
+                controls: {
+                    start: document.getElementById('start-btn'),
+                    pause: document.getElementById('pause-btn'),
+                    resume: document.getElementById('resume-btn'),
+                    end: document.getElementById('end-btn'),
+                }
+            },
+            settings: {
+                toggleBtn: document.getElementById('settings-toggle-btn'),
+                panel: document.getElementById('settings-panel'),
+                apiKeyInput: document.getElementById('api-key-input'),
+                saveApiKeyBtn: document.getElementById('save-api-key-btn'),
+                themeToggle: document.getElementById('theme-toggle'),
+                exportCsvBtn: document.getElementById('export-csv-btn'),
+                importCsvBtn: document.getElementById('import-csv-btn'),
+                csvFileInput: document.getElementById('csv-file-input'),
+            },
+            mode: {
+                stopwatchBtn: document.getElementById('mode-stopwatch'),
+                pomodoroBtn: document.getElementById('mode-pomodoro'),
+            },
+            pomodoro: {
+                panel: document.getElementById('pomodoro-settings-panel'),
+                inputs: {
+                    work: document.getElementById('pomodoro-work-duration'),
+                    shortBreak: document.getElementById('pomodoro-short-break-duration'),
+                    longBreak: document.getElementById('pomodoro-long-break-duration'),
+                }
+            },
+            log: {
+                container: document.getElementById('session-log-container'),
+                clearAllBtn: document.getElementById('clear-all-btn'),
+                tagFilterInput: document.getElementById('tag-filter-input'),
+            },
+            stats: {
+                container: document.getElementById('stats-container'),
+                settingsBtn: document.getElementById('stats-settings-btn'),
+                settingsPanel: document.getElementById('stats-settings-panel'),
+            },
+            goal: {
+                input: document.getElementById('weekly-goal-input'),
+                setBtn: document.getElementById('set-goal-btn'),
+                progressBar: document.getElementById('goal-progress-bar'),
+                progressText: document.getElementById('goal-progress-text'),
+                chartCanvas: document.getElementById('goal-chart'),
+                chartText: document.getElementById('goal-chart-text'),
+            },
+            summaryBtn: document.getElementById('get-summary-btn'),
+            reportChart: {
+                canvas: document.getElementById('report-chart'),
+                weeklyBtn: document.getElementById('chart-weekly-btn'),
+                monthlyBtn: document.getElementById('chart-monthly-btn'),
+            }
+        };
+
+        let reportChartInstance = null;
+        let goalChartInstance = null;
+        
+        const appState = {
+            sessions: [],
+            weeklyGoalHours: 0,
+            timerMode: 'stopwatch',
+            geminiApiKey: '',
+            statPreferences: {},
+            pomodoroSettings: { working: 25, shortBreak: 5, longBreak: 15 },
+            chartTimeFrame: 'weekly',
+            timer: {
+                state: 'idle',
+                startTime: 0,
+                pauseTime: 0,
+                accumulatedPauseMs: 0,
+                intervals: [],
+                eventLog: [],
+                pomodoroPhase: 'working',
+                pomodoroCycle: 0,
+                pomodoroEndTime: 0,
+                animationFrameId: null,
+                lastDisplayedString: '',
+                currentRingProgress: 100,
+            },
+        };
+        const NOTIFICATION_SOUND = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3');
+
+        
+        function loadStateFromLocalStorage() {
+            appState.sessions = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.SESSIONS)) || [];
+            appState.weeklyGoalHours = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.GOAL)) || 0;
+            appState.timerMode = localStorage.getItem(LOCAL_STORAGE_KEYS.TIMER_MODE) || 'stopwatch';
+            appState.geminiApiKey = localStorage.getItem(LOCAL_STORAGE_KEYS.API_KEY) || '';
+            appState.pomodoroSettings = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.POMODORO_SETTINGS)) || { working: 25, shortBreak: 5, longBreak: 15 };
+            
+            const savedStatPrefs = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEYS.STATS_PREFS));
+            appState.statPreferences = savedStatPrefs || Object.keys(STAT_CONFIG).reduce((acc, key) => ({...acc, [key]: true }), {});
+        }
+
+        function checkAndShowBackupNotice() {
+            if (appState.sessions.length === 0) return;
+
+            const dismissedAt = localStorage.getItem(LOCAL_STORAGE_KEYS.BACKUP_NOTICE_DISMISSED_AT);
+            const oneDay = 24 * 60 * 60 * 1000;
+            if (dismissedAt && (Date.now() - dismissedAt < oneDay)) {
+                return;
+            }
+            
+            setTimeout(() => {
+                const banner = dom.backupBanner;
+                banner.classList.remove('hidden');
+                setTimeout(() => banner.classList.add('visible'), 50);
+
+                const closeBtn = banner.querySelector('[data-action="dismiss-backup-notice"]');
+                closeBtn.addEventListener('click', () => {
+                    banner.classList.remove('visible');
+                    localStorage.setItem(LOCAL_STORAGE_KEYS.BACKUP_NOTICE_DISMISSED_AT, Date.now());
+                }, { once: true });
+            }, 1000); 
+        }
+
+        function initializeApp() {
+            loadStateFromLocalStorage();
+            initializeBloomSelector();
+            initializeTheme();
+            initializeStats();
+            initializeTimerMode();
+            initializeApiKey();
+            initializePomodoroSettings();
+            setChartTimeFrame(appState.chartTimeFrame, true);
+            checkAndShowBackupNotice();
+            updateDisplay();
+        }
+        
+        window.addEventListener('DOMContentLoaded', initializeApp);
+
+        function initializeBloomSelector() {
+            Object.keys(BLOOM_TAXONOMY).forEach(key => {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = BLOOM_TAXONOMY[key].label;
+                dom.timer.bloomSelector.appendChild(option);
+            });
+        }
+        function initializeTheme() { if (localStorage.getItem(LOCAL_STORAGE_KEYS.THEME) === 'light') { dom.body.classList.add('light-theme'); dom.settings.themeToggle.checked = true; } }
+        function initializeStats() {
+            dom.stats.container.innerHTML = ''; dom.stats.settingsPanel.innerHTML = '';
+            for (const key in STAT_CONFIG) {
+                const div = document.createElement('div'); div.dataset.statContainer = key;
+                div.innerHTML = `<p class="text-secondary text-sm">${STAT_CONFIG[key].label}</p><p id="stat-${key}" class="text-lg font-semibold ${STAT_CONFIG[key].color}">${STAT_CONFIG[key].value}</p>`;
+                dom.stats.container.appendChild(div);
+                const label = document.createElement('label'); label.className = 'flex items-center space-x-2 p-2 hover:bg-tertiary rounded cursor-pointer';
+                label.innerHTML = `<input type="checkbox" data-stat="${key}" class="form-checkbox h-4 w-4 rounded text-blue-500"><span>${STAT_CONFIG[key].label}</span>`;
+                const checkbox = label.querySelector('input'); checkbox.checked = appState.statPreferences[key];
+                checkbox.addEventListener('change', (e) => { appState.statPreferences[key] = e.target.checked; localStorage.setItem(LOCAL_STORAGE_KEYS.STATS_PREFS, JSON.stringify(appState.statPreferences)); renderStatVisibility(); });
+                dom.stats.settingsPanel.appendChild(label);
+            }
+        }
+        function initializeTimerMode() { setTimerMode(appState.timerMode, true); }
+        function initializeApiKey() { if (appState.geminiApiKey) dom.settings.apiKeyInput.value = appState.geminiApiKey; }
+        function initializePomodoroSettings() {
+            dom.pomodoro.inputs.work.value = appState.pomodoroSettings.working;
+            dom.pomodoro.inputs.shortBreak.value = appState.pomodoroSettings.shortBreak;
+            dom.pomodoro.inputs.longBreak.value = appState.pomodoroSettings.longBreak;
+        }
+
+        dom.timer.controls.start.addEventListener('click', handleStart);
+        dom.timer.controls.pause.addEventListener('click', handlePause);
+        dom.timer.controls.resume.addEventListener('click', handleResume);
+        dom.timer.controls.end.addEventListener('click', handleEnd);
+        dom.timer.subject.addEventListener('input', () => { dom.timer.controls.start.disabled = dom.timer.subject.value.trim() === ''; });
+        dom.log.container.addEventListener('click', handleTableClick);
+        dom.log.clearAllBtn.addEventListener('click', handleClearAll);
+        dom.stats.settingsBtn.addEventListener('click', () => dom.stats.settingsPanel.classList.toggle('hidden'));
+        document.addEventListener('click', (e) => {
+            if (!dom.stats.settingsBtn.contains(e.target) && !dom.stats.settingsPanel.contains(e.target)) { dom.stats.settingsPanel.classList.add('hidden'); }
+            if (!dom.settings.toggleBtn.contains(e.target) && !dom.settings.panel.parentElement.contains(e.target) && dom.settings.panel.classList.contains('open')) {
+                dom.settings.panel.classList.remove('open');
+                dom.settings.toggleBtn.querySelector('.chevron-icon').classList.remove('rotate-180');
+            }
+        });
+        dom.settings.themeToggle.addEventListener('change', handleThemeToggle);
+        dom.settings.exportCsvBtn.addEventListener('click', exportToCSV);
+        dom.settings.importCsvBtn.addEventListener('click', () => dom.settings.csvFileInput.click());
+        dom.settings.csvFileInput.addEventListener('change', handleImportCSV);
+        dom.goal.setBtn.addEventListener('click', handleSetGoal);
+        dom.log.tagFilterInput.addEventListener('input', () => renderSessionLog());
+        dom.mode.stopwatchBtn.addEventListener('click', () => setTimerMode('stopwatch'));
+        dom.mode.pomodoroBtn.addEventListener('click', () => setTimerMode('pomodoro'));
+        dom.reportChart.weeklyBtn.addEventListener('click', () => setChartTimeFrame('weekly'));
+        dom.reportChart.monthlyBtn.addEventListener('click', () => setChartTimeFrame('monthly'));
+        dom.settings.toggleBtn.addEventListener('click', () => {
+             dom.settings.panel.classList.toggle('open');
+             dom.settings.toggleBtn.querySelector('.chevron-icon').classList.toggle('rotate-180');
+        });
+        Object.values(dom.pomodoro.inputs).forEach(input => input.addEventListener('change', handlePomodoroSettingsChange));
+        dom.summaryBtn.addEventListener('click', handleGetSummary);
+        dom.settings.saveApiKeyBtn.addEventListener('click', handleSaveApiKey);
+        window.addEventListener('beforeunload', (e) => {
+            if (appState.timer.state === 'running' || appState.timer.state === 'paused') {
+                e.preventDefault();
+                e.returnValue = 'A session is currently in progress. Are you sure you want to leave?';
+            }
+        });
+
+        function logEvent(message) {
+            appState.timer.eventLog.push({ timestamp: Date.now(), event: message });
+        }
+
+        function handleStart() {
+            if (dom.timer.subject.value.trim() === '') {
+                showModal({ type: 'alert', title: 'Error', message: 'Please enter a subject for your study session.' });
+                return;
+            }
+            appState.timer.state = 'running';
+            appState.timer.startTime = Date.now();
+            appState.timer.accumulatedPauseMs = 0;
+            appState.timer.intervals = [{ start: appState.timer.startTime, end: null }];
+            appState.timer.eventLog = [];
+            logEvent('Session started');
+            if (appState.timerMode === 'pomodoro') {
+                startPomodoroPhase('working', true);
+            }
+            startAnimationLoop();
+            updateUIForStateChange();
+        }
+        
+        function handlePause() {
+            appState.timer.state = 'paused';
+            appState.timer.pauseTime = Date.now();
+            if (appState.timer.intervals.length > 0) {
+                appState.timer.intervals[appState.timer.intervals.length - 1].end = appState.timer.pauseTime;
+            }
+            logEvent('Session paused');
+            cancelAnimationFrame(appState.timer.animationFrameId);
+            updateUIForStateChange();
+        }
+
+        function handleResume() {
+            appState.timer.state = 'running';
+            const pauseDuration = Date.now() - appState.timer.pauseTime;
+            appState.timer.accumulatedPauseMs += pauseDuration;
+            if (appState.timerMode === 'pomodoro') {
+                appState.timer.pomodoroEndTime += pauseDuration;
+            }
+            appState.timer.intervals.push({ start: Date.now(), end: null });
+            logEvent('Session resumed');
+            startAnimationLoop();
+            updateUIForStateChange();
+        }
+
+        function handleEnd() {
+            showActiveRecallModal();
+        }
+
+        function finalizeAndSaveSession(notes = '') {
+            const now = Date.now();
+            if (appState.timer.startTime === 0) return;
+
+            if (appState.timer.state === 'running' && appState.timer.intervals.length > 0) {
+                 appState.timer.intervals[appState.timer.intervals.length - 1].end = now;
+            }
+            logEvent('Session ended');
+            const netDurationMs = (now - appState.timer.startTime) - appState.timer.accumulatedPauseMs;
+
+            if (netDurationMs < 1000) { resetTimer(); return; };
+
+            appState.sessions.push({
+                id: appState.timer.startTime,
+                date: new Date(appState.timer.startTime).toISOString().split('T')[0],
+                subject: dom.timer.subject.value.trim() || `Pomodoro Session (${appState.timer.pomodoroPhase})`,
+                durationMs: netDurationMs,
+                notes: notes,
+                tags: dom.timer.tags.value.split(',').map(t => t.trim()).filter(Boolean),
+                bloomLevel: dom.timer.bloomSelector.value,
+                history: appState.timer.eventLog,
+                log: {
+                    startTime: appState.timer.startTime, endTime: now,
+                    totalPauseMs: appState.timer.accumulatedPauseMs, intervals: appState.timer.intervals
+                }
+            });
+            saveAndRender();
+        }
+
+        function resetTimer() {
+            cancelAnimationFrame(appState.timer.animationFrameId);
+            Object.assign(appState.timer, {
+                state: 'idle', startTime: 0, accumulatedPauseMs: 0, intervals: [], eventLog: [],
+                pomodoroPhase: 'working', pomodoroCycle: 0, currentRingProgress: 100
+            });
+            dom.timer.progressRing.style.strokeDashoffset = 100;
+            dom.timer.display.textContent = formatMilliseconds(appState.pomodoroSettings.working * 60000, 'ms');
+            dom.timer.stopwatchDisplay.textContent = '00:00:00';
+            dom.timer.subject.value = '';
+            dom.timer.tags.value = '';
+            updateUIForStateChange();
+        }
+
+        function startPomodoroPhase(phase, isNewSession = false) {
+            appState.timer.pomodoroPhase = phase;
+            const durationMinutes = phase === 'working' ? appState.pomodoroSettings.working : (phase === 'shortBreak' ? appState.pomodoroSettings.shortBreak : appState.pomodoroSettings.longBreak);
+            appState.timer.pomodoroEndTime = Date.now() + durationMinutes * 60 * 1000;
+            if (phase === 'working') {
+                appState.timer.pomodoroCycle = (isNewSession || appState.timer.pomodoroCycle >= 4) ? 1 : appState.timer.pomodoroCycle + 1;
+            }
+            logEvent(`Pomodoro phase started: ${phase}`);
+            updateUIForStateChange();
+        }
+        
+        function endPomodoroPhase() {
+            NOTIFICATION_SOUND.play();
+            const lastPhase = appState.timer.pomodoroPhase;
+            const lastPhaseLabel = lastPhase.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+            
+            finalizeAndSaveSession(`Auto-note: Completed ${lastPhaseLabel} phase.`);
+            
+            const nextPhase = (lastPhase === 'working')
+                ? (appState.timer.pomodoroCycle % 4 === 0 ? 'longBreak' : 'shortBreak')
+                : 'working';
+            const nextPhaseLabel = nextPhase.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+
+            showModal({
+                type: 'confirm', title: 'Phase Complete!',
+                message: `You've finished the ${lastPhaseLabel}. Ready to start the ${nextPhaseLabel}?`,
+                confirmText: 'Start Now', cancelText: 'Not Yet',
+                onConfirm: () => {
+                    appState.timer.state = 'running'; appState.timer.startTime = Date.now();
+                    appState.timer.accumulatedPauseMs = 0; appState.timer.intervals = [{ start: appState.timer.startTime, end: null }];
+                    appState.timer.eventLog = [];
+                    startPomodoroPhase(nextPhase);
+                },
+                onCancel: () => { resetTimer(); }
+            });
+        }
+
+        function startAnimationLoop() {
+            appState.timer.currentRingProgress = parseFloat(dom.timer.progressRing.style.strokeDashoffset) || 100;
+            appState.timer.animationFrameId = requestAnimationFrame(animationLoop);
+        }
+
+        function animationLoop() {
+            if (appState.timer.state !== 'running') return;
+            const now = Date.now();
+            let displayMs;
+            let displayFormat = 'hms';
+
+            if (appState.timerMode === 'pomodoro') {
+                displayMs = Math.max(0, appState.timer.pomodoroEndTime - now);
+                displayFormat = 'ms';
+                const phaseDuration = (appState.timer.pomodoroPhase === 'working' ? appState.pomodoroSettings.working : (appState.timer.pomodoroPhase === 'shortBreak' ? appState.pomodoroSettings.shortBreak : appState.pomodoroSettings.longBreak)) * 60 * 1000;
+                const targetProgress = (displayMs / phaseDuration) * 100;
+                appState.timer.currentRingProgress += (targetProgress - appState.timer.currentRingProgress) * 0.1;
+                dom.timer.progressRing.style.strokeDashoffset = 100 - appState.timer.currentRingProgress;
+                if (displayMs <= 0) { endPomodoroPhase(); return; }
+            } else {
+                displayMs = now - appState.timer.startTime - appState.timer.accumulatedPauseMs;
+            }
+            
+            const newDisplayString = formatMilliseconds(displayMs, displayFormat);
+            if (newDisplayString !== appState.timer.lastDisplayedString) {
+                const displayElement = appState.timerMode === 'pomodoro' ? dom.timer.display : dom.timer.stopwatchDisplay;
+                displayElement.textContent = newDisplayString;
+                appState.timer.lastDisplayedString = newDisplayString;
+            }
+
+            appState.timer.animationFrameId = requestAnimationFrame(animationLoop);
+        }
+        
+        function updateUIForStateChange() {
+            const { state } = appState.timer;
+            const isPomodoro = appState.timerMode === 'pomodoro';
+            
+            dom.timer.controls.start.classList.toggle('hidden', state !== 'idle');
+            dom.timer.controls.pause.classList.toggle('hidden', state !== 'running');
+            dom.timer.controls.resume.classList.toggle('hidden', state !== 'paused');
+            dom.timer.controls.end.classList.toggle('hidden', state === 'idle');
+
+            dom.timer.subject.disabled = state !== 'idle';
+            dom.timer.tags.disabled = state !== 'idle';
+            dom.timer.bloomSelector.disabled = state !== 'idle';
+            dom.timer.controls.start.disabled = dom.timer.subject.value.trim() === '';
+            
+            dom.timer.circleContainer.classList.toggle('hidden', !isPomodoro);
+            dom.timer.stopwatchDisplayContainer.classList.toggle('hidden', isPomodoro);
+            
+            dom.timer.circleContainer.classList.toggle('paused', state === 'paused');
+            dom.timer.circleBg.classList.toggle('running', state === 'running' && isPomodoro);
+
+            dom.timer.status.classList.add('hidden');
+            dom.timer.nextPhase.classList.add('hidden');
+
+            if (isPomodoro) {
+                if(state === 'idle') dom.timer.display.textContent = formatMilliseconds(appState.pomodoroSettings.working * 60 * 1000, 'ms');
+                if(state !== 'idle') {
+                    dom.timer.status.classList.remove('hidden');
+                    let nextPhaseText = '', statusText = '';
+                    switch (appState.timer.pomodoroPhase) {
+                        case 'working':
+                            statusText = `Focus Time (${appState.timer.pomodoroCycle}/4)`;
+                            nextPhaseText = appState.timer.pomodoroCycle % 4 === 0 ? `Next: Long Break` : `Next: Short Break`;
+                            updateThemeColor('work');
+                            break;
+                        case 'shortBreak':
+                            statusText = 'Short Break'; nextPhaseText = `Next: Focus Time`;
+                            updateThemeColor('shortBreak');
+                            break;
+                        case 'longBreak':
+                            statusText = 'Long Break'; nextPhaseText = `Next: Focus Time`;
+                            updateThemeColor('longBreak');
+                            break;
+                    }
+                    if(state === 'paused') statusText += " (Paused)";
+                    dom.timer.status.textContent = statusText;
+                    dom.timer.nextPhase.textContent = nextPhaseText;
+                    dom.timer.nextPhase.classList.remove('hidden');
+                }
+            } else {
+                 if(state === 'idle') dom.timer.stopwatchDisplay.textContent = '00:00:00';
+                 updateThemeColor('default');
+            }
+        }
+        
+        function renderSessionLog() {
+            const container = dom.log.container;
+            const searchQuery = dom.log.tagFilterInput.value.trim().toLowerCase();
+            const searchKeywords = searchQuery.split(' ').filter(k => k);
+
+            const filteredSessions = appState.sessions.filter(session => {
+                if (searchKeywords.length === 0) return true;
+                const searchableContent = [
+                    session.subject.toLowerCase(),
+                    ...session.tags.map(t => t.toLowerCase()),
+                    (BLOOM_TAXONOMY[session.bloomLevel]?.label || '').toLowerCase()
+                ].join(' ');
+                return searchKeywords.every(keyword => searchableContent.includes(keyword));
+            });
+            
+            if (filteredSessions.length === 0) {
+                container.innerHTML = `<p class="px-6 py-4 text-center text-secondary">No sessions match your search.</p>`;
+                return;
+            }
+            
+            const groupedSessions = filteredSessions.reduce((acc, s) => { (acc[s.date] = acc[s.date] || []).push(s); return acc; }, {});
+            const sortedDates = Object.keys(groupedSessions).sort((a, b) => new Date(b) - new Date(a));
+            
+            const SESSION_VISIBILITY_THRESHOLD = 5;
+
+            container.innerHTML = sortedDates.map(date => {
+                const sessionsForDate = groupedSessions[date].sort((a, b) => b.id - a.id);
+                const totalSessions = sessionsForDate.length;
+                const isCollapsible = totalSessions > SESSION_VISIBILITY_THRESHOLD;
+
+                const sessionsHTML = sessionsForDate.map((session, index) => {
+                    const isHidden = isCollapsible && index >= SESSION_VISIBILITY_THRESHOLD;
+                    const bloomInfo = BLOOM_TAXONOMY[session.bloomLevel] || { label: 'N/A', class: '' };
+                    const bloomTagHTML = session.bloomLevel ? `<span class="bloom-tag ${bloomInfo.class}">${bloomInfo.label}</span>` : '';
+                    return `
+                    <div class="flex justify-between items-center p-3 border-b ${isHidden ? 'hidden' : ''}" data-extra-session-id="${date}" style="border-color: var(--border-color);">
+                        <div class="flex-1 min-w-0">
+                            <p class="font-semibold truncate">${session.subject}</p>
+                            <div class="flex flex-wrap items-center gap-2 mt-2">
+                                ${bloomTagHTML}
+                                ${session.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 pl-2">
+                            <p class="font-mono text-sm sm:text-base">${formatMilliseconds(session.durationMs, 'hms')}</p>
+                            <div class="flex items-center gap-1">
+                                <button class="action-btn text-secondary hover:text-primary" data-id="${session.id}" data-action="log" title="View Log"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"></path></svg></button>
+                                <button class="action-btn text-secondary hover:text-primary" data-id="${session.id}" data-action="edit" title="Edit Session"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></button>
+                                <button class="action-btn text-secondary hover:text-primary" data-id="${session.id}" data-action="notes" title="View/Edit Notes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                                <button class="action-btn text-red-500 hover:text-red-400" data-id="${session.id}" data-action="delete" title="Delete Session"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+                
+                const showMoreHTML = isCollapsible
+                    ? `<div class="p-2 text-center border-b" style="border-color: var(--border-color);"><button class="text-sm btn btn-secondary !py-1 !px-3" data-action="show-more" data-date="${date}" data-state="more">Show ${totalSessions - SESSION_VISIBILITY_THRESHOLD} More</button></div>`
+                    : '';
+
+                return `
+                <div class="rounded-lg overflow-hidden" style="background-color: var(--bg-tertiary);">
+                    <button class="date-group-toggle w-full p-3 font-bold text-left" data-date="${date}" style="background-color: var(--bg-secondary);">
+                        <div class="flex justify-between items-center">
+                            <span>${new Date(date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                            <svg class="chevron-icon transition-transform" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </div>
+                    </button>
+                    <div class="log-accordion-content">
+                        ${sessionsHTML}
+                        ${showMoreHTML}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        
+        function calculateAndRenderStats() {
+            if (appState.sessions.length === 0) { 
+                Object.keys(STAT_CONFIG).forEach(key => { 
+                    const el = document.getElementById(`stat-${key}`); 
+                    if (el) {
+                        el.textContent = key === 'stdDev' ? '0.0 h' : '00:00:00';
+                    }
+                }); 
+                return; 
+            }
+            
+            const totalMs = appState.sessions.reduce((sum, s) => sum + s.durationMs, 0);
+            document.getElementById('stat-total').textContent = formatMilliseconds(totalMs, 'hms');
+            document.getElementById('stat-sessionAvg').textContent = formatMilliseconds(totalMs / appState.sessions.length, 'hms');
+            
+            const dailyTotals = appState.sessions.reduce((acc, s) => { (acc[s.date] = acc[s.date] || 0); acc[s.date] += s.durationMs; return acc; }, {});
+            const dailyDurations = Object.values(dailyTotals);
+            document.getElementById('stat-dailyAvg').textContent = formatMilliseconds(dailyDurations.length > 0 ? totalMs / dailyDurations.length : 0, 'hms');
+            
+            if (dailyDurations.length < 2) { 
+                document.getElementById('stat-stdDev').textContent = '0.0 h'; 
+            } else { 
+                const avg = totalMs / dailyDurations.length; 
+                const variance = dailyDurations.map(d => (d - avg) ** 2).reduce((sum, sq) => sum + sq, 0) / (dailyDurations.length - 1); 
+                const stdDevHours = (Math.sqrt(variance) / 3600000).toFixed(1);
+                document.getElementById('stat-stdDev').textContent = `${stdDevHours} h`; 
+            }
+        }
+
+        function renderReportChart() {
+            const ctx = dom.reportChart.canvas.getContext('2d');
+            let labels = [];
+            let dataByUnit = {};
+            const now = new Date();
+
+            if (appState.chartTimeFrame === 'weekly') {
+                const startOfWeek = new Date(now);
+                startOfWeek.setHours(0, 0, 0, 0);
+                startOfWeek.setDate(startOfWeek.getDate() - (startOfWeek.getDay() + 6) % 7);
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(startOfWeek);
+                    d.setDate(d.getDate() + i);
+                    const dateString = d.toISOString().split('T')[0];
+                    labels.push(d.toLocaleDateString(undefined, { weekday: 'short' }));
+                    dataByUnit[dateString] = 0;
+                }
+                appState.sessions.forEach(s => {
+                    if (dataByUnit.hasOwnProperty(s.date)) {
+                        dataByUnit[s.date] += s.durationMs;
+                    }
+                });
+            } else { 
+                const year = now.getFullYear();
+                const month = now.getMonth();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                for (let i = 1; i <= daysInMonth; i++) {
+                    labels.push(i);
+                    dataByUnit[i] = 0;
+                }
+                appState.sessions.forEach(s => {
+                    const sessionDate = new Date(s.date);
+                    if (sessionDate.getFullYear() === year && sessionDate.getMonth() === month) {
+                        const dayOfMonth = sessionDate.getDate();
+                        dataByUnit[dayOfMonth] += s.durationMs;
+                    }
+                });
+            }
+
+            const data = Object.values(dataByUnit).map(ms => ms / 3600000);
+            const isLightTheme = dom.body.classList.contains('light-theme');
+            const gridColor = isLightTheme ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)';
+            const labelColor = isLightTheme ? '#4b5563' : '#9ca3af';
+
+            if (reportChartInstance) reportChartInstance.destroy();
+            reportChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Hours Studied',
+                        data,
+                        backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1,
+                        borderRadius: 5,
+                        hoverBackgroundColor: 'rgba(59, 130, 246, 0.7)',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: { color: labelColor, callback: value => value + ' h' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: labelColor, font: { family: 'Inter' } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            titleFont: { family: 'Inter' },
+                            bodyFont: { family: 'Inter' },
+                            callbacks: {
+                                label: context => `${formatMilliseconds(context.parsed.y * 3600000, 'hms')}`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderStatVisibility() { for (const key in appState.statPreferences) { const container = document.querySelector(`[data-stat-container="${key}"]`); if (container) container.classList.toggle('hidden', !appState.statPreferences[key]); } }
+        
+        function renderGoalProgress() {
+            if(appState.weeklyGoalHours <= 0) {
+                dom.goal.progressText.textContent = "No goal set.";
+                dom.goal.progressBar.style.width = '0%';
+                dom.goal.input.value = '';
+                renderGoalChart(0, 1);
+                return;
+            }
+            dom.goal.input.value = appState.weeklyGoalHours;
+            const today = new Date();
+            const startOfWeek = new Date(today);
+            startOfWeek.setHours(0, 0, 0, 0);
+            startOfWeek.setDate(startOfWeek.getDate() - (startOfWeek.getDay() + 6) % 7);
+            const weeklyMs = appState.sessions.filter(s => new Date(s.date) >= startOfWeek).reduce((sum, s) => sum + s.durationMs, 0);
+            const goalMs = appState.weeklyGoalHours * 3600 * 1000;
+            const percentage = goalMs > 0 ? Math.min(100, (weeklyMs / goalMs) * 100) : 0;
+            dom.goal.progressBar.style.width = `${percentage}%`;
+            dom.goal.progressText.textContent = `${formatMilliseconds(weeklyMs, 'hms')} of ${appState.weeklyGoalHours} hours (${percentage.toFixed(1)}%)`;
+            renderGoalChart(weeklyMs, goalMs);
+        }
+
+        function renderGoalChart(completedMs, goalMs) {
+            const ctx = dom.goal.chartCanvas.getContext('2d');
+            const percentage = goalMs > 0 ? Math.min(100, (completedMs / goalMs) * 100) : 0;
+            const remainingMs = Math.max(0, goalMs - completedMs);
+
+            if (goalMs > 0 && completedMs > 0) {
+                dom.goal.chartText.innerHTML = `<span class="text-2xl font-bold" style="color: var(--accent-color);">${percentage.toFixed(0)}%</span><span class="text-xs text-secondary">Complete</span>`;
+            } else {
+                dom.goal.chartText.innerHTML = `<span class="text-2xl font-bold text-secondary">--</span>`;
+            }
+
+            const data = {
+                datasets: [{
+                    data: [completedMs, remainingMs],
+                    backgroundColor: [ 'var(--accent-color)', 'var(--bg-tertiary)' ],
+                    borderColor: 'var(--bg-secondary)',
+                    borderWidth: 4,
+                    hoverOffset: 4,
+                    borderRadius: 5,
+                }]
+            };
+            if (goalChartInstance) goalChartInstance.destroy();
+            goalChartInstance = new Chart(ctx, {
+                type: 'doughnut', data: data,
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    cutout: '80%',
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                    animation: { animateRotate: true, animateScale: false }
+                }
+            });
+        }
+
+        function showModal({ type, title, message, onConfirm, onCancel, content, onMount, wide = false, confirmText = 'Confirm', cancelText = 'Cancel' }) {
+            closeModal();
+            const modalBackdrop = document.createElement('div'); modalBackdrop.className = 'modal-backdrop';
+            let modalContentHTML = ''; const maxWidthClass = wide ? 'max-w-2xl' : 'max-w-md';
+            if (type === 'custom') { modalContentHTML = content; }
+            else {
+                modalContentHTML = `<div class="card w-11/12 ${maxWidthClass} modal-content"><h2 class="text-xl font-semibold mb-4">${title}</h2><div class="text-secondary whitespace-pre-wrap">${message}</div><div class="mt-6 flex justify-end gap-4">${type === 'confirm' ? `<button class="btn btn-secondary" data-action="cancel">${cancelText}</button>` : ''}${type === 'loading' ? '' : `<button class="btn ${type === 'confirm' ? '' : 'w-full'}" data-action="confirm">${type === 'confirm' ? confirmText : 'Close'}</button>`}</div></div>`;
+            }
+            modalBackdrop.innerHTML = modalContentHTML; dom.modalContainer.appendChild(modalBackdrop);
+            const closeModalHandler = (e) => { if (e.target === modalBackdrop || e.target.closest('[data-action="close"]') || e.target.closest('[data-action="cancel"]')) { if (onCancel) onCancel(); closeModal(modalBackdrop); } };
+            modalBackdrop.addEventListener('click', closeModalHandler);
+            const confirmBtn = modalBackdrop.querySelector('[data-action="confirm"]');
+            if (confirmBtn) { confirmBtn.addEventListener('click', () => { if (onConfirm) onConfirm(); closeModal(modalBackdrop); }); }
+            if (onMount) onMount(modalBackdrop);
+        }
+
+        function closeModal(modalEl = null) { const modalToClose = modalEl || dom.modalContainer.querySelector('.modal-backdrop'); if (modalToClose) modalToClose.remove(); }
+        
+        function showActiveRecallModal() {
+            const bloomKey = dom.timer.bloomSelector.value;
+            const bloomInfo = BLOOM_TAXONOMY[bloomKey];
+            const content = `<div class="card w-11/12 max-w-xl modal-content"><h2 class="text-xl font-semibold mb-2">🧠 Active Recall Review</h2><p class="text-sm mb-4 text-secondary">Based on the <span class="font-bold ${bloomInfo.class} text-white px-2 py-0.5 rounded-full">${bloomInfo.label}</span> level:</p><p class="mb-3">${bloomInfo.prompt}</p><textarea id="active-recall-textarea" class="input-field w-full min-h-[120px]" placeholder="Write your response here..."></textarea><div class="mt-6 flex justify-end gap-4"><button class="btn btn-secondary" data-action="skip">Skip & Save</button><button class="btn" data-action="save">Save Session & Notes</button></div></div>`;
+            showModal({ type: 'custom', content, onMount: (modalEl) => {
+                const saveBtn = modalEl.querySelector('[data-action="save"]'); const skipBtn = modalEl.querySelector('[data-action="skip"]');
+                const textarea = modalEl.querySelector('#active-recall-textarea');
+                saveBtn.addEventListener('click', () => { finalizeAndSaveSession(textarea.value.trim()); resetTimer(); closeModal(modalEl); });
+                skipBtn.addEventListener('click', () => { finalizeAndSaveSession(); resetTimer(); closeModal(modalEl); });
+            }});
+        }
+
+        function openEditModal(sessionId) {
+            const session = appState.sessions.find(s => s.id === sessionId);
+            if (!session) return;
+
+            const totalSeconds = Math.floor(session.durationMs / 1000);
+            const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60);
+            const s = totalSeconds % 60;
+
+            const content = `
+                <div class="card w-11/12 max-w-lg modal-content">
+                    <h2 class="text-xl font-semibold mb-4">Edit Session</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="edit-subject" class="text-sm text-secondary mb-1 block">Subject</label>
+                            <input id="edit-subject" type="text" class="input-field" value="${session.subject}">
+                        </div>
+                        <div>
+                            <label for="edit-tags" class="text-sm text-secondary mb-1 block">Tags</label>
+                            <input id="edit-tags" type="text" class="input-field" value="${session.tags.join(', ')}">
+                        </div>
+                        <div>
+                            <label class="text-sm text-secondary mb-1 block">Duration</label>
+                            <div class="grid grid-cols-3 gap-2 items-center">
+                                <input id="edit-h" type="number" class="input-field text-center" value="${h}" min="0">
+                                <input id="edit-m" type="number" class="input-field text-center" value="${m}" min="0" max="59">
+                                <input id="edit-s" type="number" class="input-field text-center" value="${s}" min="0" max="59">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex justify-end gap-4">
+                        <button class="btn btn-secondary" data-action="close">Cancel</button>
+                        <button class="btn" data-action="save">Save Changes</button>
+                    </div>
+                </div>`;
+
+            showModal({ type: 'custom', content, onMount: (modalEl) => {
+                modalEl.querySelector('[data-action="save"]').addEventListener('click', () => {
+                    const newSubject = modalEl.querySelector('#edit-subject').value.trim();
+                    const newTags = modalEl.querySelector('#edit-tags').value;
+                    const newH = parseInt(modalEl.querySelector('#edit-h').value) || 0;
+                    const newM = parseInt(modalEl.querySelector('#edit-m').value) || 0;
+                    const newS = parseInt(modalEl.querySelector('#edit-s').value) || 0;
+                    const newDurationMs = (newH * 3600 + newM * 60 + newS) * 1000;
+                    
+                    session.history.push({ timestamp: Date.now(), event: `Session edited.`});
+                    session.subject = newSubject;
+                    session.tags = newTags.split(',').map(t => t.trim()).filter(Boolean);
+                    session.durationMs = newDurationMs;
+                    
+                    saveAndRender(); 
+                    closeModal(modalEl);
+                });
+            }});
+        }
+
+        function openLogModal(sessionId) {
+            const session = appState.sessions.find(s => s.id === sessionId);
+            if (!session) return;
+            const { log, history, durationMs } = session;
+            let logHTML = `
+                <div class="grid grid-cols-3 gap-4 text-center mb-4">
+                    <div><p class="text-sm text-secondary">Net Time</p><p class="font-mono font-semibold">${formatMilliseconds(durationMs, 'hms')}</p></div>
+                    <div><p class="text-sm text-secondary">Pause Time</p><p class="font-mono font-semibold">${formatMilliseconds(log.totalPauseMs, 'hms')}</p></div>
+                    <div><p class="text-sm text-secondary">Total Time</p><p class="font-mono font-semibold">${formatMilliseconds(log.endTime - log.startTime, 'hms')}</p></div>
+                </div>
+                <ul class="text-sm text-secondary space-y-2 max-h-60 overflow-y-auto pr-2" style="border-right: 2px solid var(--border-color)">`;
+            
+            history.forEach(entry => {
+                logHTML += `<li class="relative pl-4"><span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full" style="background-color: var(--accent-color)"></span><strong>${new Date(entry.timestamp).toLocaleTimeString()}:</strong> ${entry.event}</li>`;
+            });
+            logHTML += '</ul>';
+            showModal({type: 'alert', title:'Session Event Log', message: `<div class="space-y-3">${logHTML}</div>`, wide: true});
+        }
+
+        function openNotesModal(sessionId) {
+            const session = appState.sessions.find(s => s.id === sessionId); if (!session) return;
+            const content = `<div class="card w-11/12 max-w-2xl modal-content"><h2 class="text-xl font-semibold mb-4">Edit Notes</h2><div class="flex items-center gap-2 mb-2 border-b pb-2" style="border-color: var(--border-color)"><button class="btn btn-secondary !p-2" data-command="bold"><b>B</b></button><button class="btn btn-secondary !p-2" data-command="italic"><i>I</i></button><button class="btn btn-secondary !p-2" data-command="insertUnorderedList">&bull;</button></div><div id="notes-editor" contenteditable="true" class="input-field min-h-[200px] whitespace-pre-wrap">${session.notes}</div><div class="mt-6 flex justify-end gap-4"><button class="btn btn-secondary" data-action="close">Close</button><button class="btn" data-action="save">Save</button></div></div>`;
+            showModal({ type: 'custom', content, onMount: (modalEl) => {
+                modalEl.querySelector('[data-action="save"]').addEventListener('click', () => { session.notes = modalEl.querySelector('#notes-editor').innerHTML; session.history.push({ timestamp: Date.now(), event: 'Notes updated.' }); saveAndRender(); closeModal(modalEl); });
+                modalEl.querySelectorAll('[data-command]').forEach(button => { button.addEventListener('click', () => { document.execCommand(button.dataset.command, false, null); modalEl.querySelector('#notes-editor').focus(); }); });
+            }});
+        }
+
+        function saveAndRender() { localStorage.setItem(LOCAL_STORAGE_KEYS.SESSIONS, JSON.stringify(appState.sessions)); updateDisplay(); }
+        function updateDisplay() { renderSessionLog(); calculateAndRenderStats(); renderStatVisibility(); renderGoalProgress(); renderReportChart(); }
+        function handleThemeToggle(e) { dom.body.classList.toggle('light-theme', e.target.checked); localStorage.setItem(LOCAL_STORAGE_KEYS.THEME, e.target.checked ? 'light' : 'dark'); renderReportChart(); renderGoalProgress(); }
+        function handlePomodoroSettingsChange() {
+             appState.pomodoroSettings.working = parseInt(dom.pomodoro.inputs.work.value) || 25;
+             appState.pomodoroSettings.shortBreak = parseInt(dom.pomodoro.inputs.shortBreak.value) || 5;
+             appState.pomodoroSettings.longBreak = parseInt(dom.pomodoro.inputs.longBreak.value) || 15;
+             localStorage.setItem(LOCAL_STORAGE_KEYS.POMODORO_SETTINGS, JSON.stringify(appState.pomodoroSettings));
+             if(appState.timer.state === 'idle' && appState.timerMode === 'pomodoro') {
+                dom.timer.display.textContent = formatMilliseconds(appState.pomodoroSettings.working * 60000, 'ms');
+             }
+        }
+        function handleSetGoal() { const hours = parseFloat(dom.goal.input.value); if (!isNaN(hours) && hours > 0) { appState.weeklyGoalHours = hours; localStorage.setItem(LOCAL_STORAGE_KEYS.GOAL, JSON.stringify(appState.weeklyGoalHours)); updateDisplay(); } }
+        
+        function setChartTimeFrame(timeFrame, isInit = false) {
+            appState.chartTimeFrame = timeFrame;
+            const isWeekly = timeFrame === 'weekly';
+            dom.reportChart.weeklyBtn.style.backgroundColor = isWeekly ? 'var(--accent-color)' : '';
+            dom.reportChart.weeklyBtn.style.color = isWeekly ? 'white' : '';
+            dom.reportChart.monthlyBtn.style.backgroundColor = !isWeekly ? 'var(--accent-color)' : '';
+            dom.reportChart.monthlyBtn.style.color = !isWeekly ? 'white' : '';
+            if (!isInit) {
+                renderReportChart();
+            }
+        }
+
+        function handleTableClick(e) {
+            const target = e.target;
+            const actionButton = target.closest('.action-btn');
+            const showMoreButton = target.closest('[data-action="show-more"]');
+            const dateHeader = target.closest('.date-group-toggle');
+
+            if (actionButton) {
+                const sessionId = Number(actionButton.dataset.id);
+                const action = actionButton.dataset.action;
+                if (action === 'delete') { showModal({ type: 'confirm', title: 'Confirm Deletion', message: 'Are you sure you want to delete this session?', onConfirm: () => { appState.sessions = appState.sessions.filter(s => s.id !== sessionId); saveAndRender(); } }); }
+                else if (action === 'notes') openNotesModal(sessionId);
+                else if (action === 'edit') openEditModal(sessionId);
+                else if (action === 'log') openLogModal(sessionId);
+            } else if (showMoreButton) {
+                const date = showMoreButton.dataset.date;
+                const extraSessions = document.querySelectorAll(`[data-extra-session-id="${date}"]`);
+                const currentState = showMoreButton.dataset.state;
+                extraSessions.forEach(session => session.classList.toggle('hidden'));
+                if (currentState === 'more') {
+                    showMoreButton.textContent = 'Show Less';
+                    showMoreButton.dataset.state = 'less';
+                } else {
+                    const totalHidden = extraSessions.length;
+                    showMoreButton.textContent = `Show ${totalHidden} More`;
+                    showMoreButton.dataset.state = 'more';
+                }
+                const content = showMoreButton.closest('.log-accordion-content');
+                if(content.style.maxHeight) { content.style.maxHeight = content.scrollHeight + "px"; }
+            } else if (dateHeader) {
+                const content = dateHeader.nextElementSibling;
+                dateHeader.classList.toggle('open');
+                if (content.style.maxHeight) {
+                    content.style.maxHeight = null;
+                } else {
+                    content.style.maxHeight = content.scrollHeight + "px";
+                }
+            }
+        }
+
+        function handleClearAll() { showModal({ type: 'confirm', title: 'Clear All Data', message: 'This will permanently delete all session data. This action cannot be undone.', onConfirm: () => { appState.sessions = []; saveAndRender(); } }); }
+        function handleSaveApiKey() { appState.geminiApiKey = dom.settings.apiKeyInput.value.trim(); localStorage.setItem(LOCAL_STORAGE_KEYS.API_KEY, appState.geminiApiKey); showModal({type: 'alert', title: 'Success', message: 'API Key saved successfully.'});}
+        function setTimerMode(mode, isInit = false) {
+            if (appState.timer.state !== 'idle') {
+                showModal({type: 'alert', title:'Error', message:'Please end the current session before changing modes.'});
+                return;
+            }
+            appState.timerMode = mode;
+            if (!isInit) localStorage.setItem(LOCAL_STORAGE_KEYS.TIMER_MODE, appState.timerMode);
+            const isStopwatch = appState.timerMode === 'stopwatch';
+            dom.mode.stopwatchBtn.style.backgroundColor = isStopwatch ? 'var(--accent-color)' : ''; dom.mode.stopwatchBtn.style.color = isStopwatch ? 'white' : '';
+            dom.mode.pomodoroBtn.style.backgroundColor = !isStopwatch ? 'var(--accent-color)' : ''; dom.mode.pomodoroBtn.style.color = !isStopwatch ? 'white' : '';
+            dom.pomodoro.panel.classList.toggle('open', !isStopwatch);
+            resetTimer();
+        }
+
+        async function handleGetSummary() {
+            const topic = dom.timer.subject.value.trim();
+            if (!topic) { showModal({type: 'alert', title: 'Error', message: 'Please enter a study subject first.'}); return; }
+            showModal({ type: 'loading', title: '✨ Getting Summary', message: 'Contacting the AI...' });
+            const prompt = `Provide a concise, one-paragraph summary of the topic: "${topic}". The summary should be easy to understand for a student.`;
+            const summary = await callGeminiAPI(prompt);
+            if(summary) { showModal({ type: 'alert', title: '✨ Topic Summary', message: summary, wide: true}); }
+        }
+
+        function formatMilliseconds(ms, format = 'hms') {
+            if (isNaN(ms) || ms < 0) ms = 0;
+            const totalSeconds = Math.floor(ms / 1000); const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60); const s = totalSeconds % 60;
+            if (format === 'hms') return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+            const totalMinutes = Math.floor(totalSeconds / 60); const remainingSeconds = totalSeconds % 60;
+            return [totalMinutes, remainingSeconds].map(v => String(v).padStart(2, '0')).join(':');
+        }
+
+        function updateThemeColor(mode) {
+            let color, hover;
+            switch(mode) {
+                case 'work':        color = '#3b82f6'; hover = '#2563eb'; break;
+                case 'shortBreak':  color = '#22c55e'; hover = '#16a34a'; break;
+                case 'longBreak':   color = '#f59e0b'; hover = '#d97706'; break;
+                default:            color = '#3b82f6'; hover = '#2563eb'; break;
+            }
+            dom.root.style.setProperty('--accent-color', color);
+            dom.root.style.setProperty('--accent-hover', hover);
+        }
+
+        async function callGeminiAPI(prompt) {
+            if (!appState.geminiApiKey) { showModal({ type: 'alert', title: 'API Key Missing', message: 'Please enter and save your Gemini API key in the settings panel first.' }); return null; }
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${appState.geminiApiKey}`;
+            try {
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+                if (!response.ok) { const errorData = await response.json(); throw new Error(`API call failed: ${response.status} - ${errorData.error.message}`); }
+                const result = await response.json();
+                return result.candidates?.[0]?.content?.parts?.[0]?.text || "No response received.";
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                showModal({type: 'alert', title: 'AI API Error', message: `Could not connect to the AI service. (${error.message})`});
+                return null;
+            }
+        }
+
+        function exportToCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF" + "Date,Subject,Bloom Level,Tags,Duration (Minutes),Notes\n";
+            appState.sessions.forEach(s => {
+                const durationMinutes = (s.durationMs / 60000).toFixed(2);
+                const notesText = s.notes.replace(/<[^>]*>?/gm, '');
+                const notes = `"${notesText.replace(/"/g, '""')}"`;
+                const tags = `"${s.tags.join(', ')}"`;
+                const bloomLabel = BLOOM_TAXONOMY[s.bloomLevel]?.label || 'N/A';
+                csvContent += `${s.date},"${s.subject}","${bloomLabel}",${tags},${durationMinutes},${notes}\n`;
+            });
+            const encodedUri = encodeURI(csvContent); const link = document.createElement("a");
+            link.setAttribute("href", encodedUri); link.setAttribute("download", "study_log.csv");
+            document.body.appendChild(link); link.click(); link.remove();
+        }
+
+        function handleImportCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target.result;
+                try {
+                    const parsedSessions = parseCSV(text);
+                    if (parsedSessions.length > 0) {
+                        showModal({
+                            type: 'confirm', title: 'Import Sessions',
+                            message: `Found ${parsedSessions.length} sessions. How would you like to import them?`,
+                            confirmText: 'Merge', cancelText: 'Replace',
+                            onConfirm: () => { appState.sessions.push(...parsedSessions); saveAndRender(); showModal({type:'alert', title:'Success', message: 'Sessions merged successfully.'}); },
+                            onCancel: () => { appState.sessions = parsedSessions; saveAndRender(); showModal({type:'alert', title:'Success', message: 'Sessions replaced successfully.'}); }
+                        })
+                    } else { throw new Error("No valid sessions found in the file."); }
+                } catch (error) { showModal({type: 'alert', title: 'Import Error', message: `Could not parse CSV file. Please ensure it is formatted correctly. Error: ${error.message}`});
+                } finally { dom.settings.csvFileInput.value = ''; }
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCSV(csvText) {
+            const rows = csvText.trim().split('\n').slice(1);
+            const bloomLabelToKey = Object.fromEntries(Object.entries(BLOOM_TAXONOMY).map(([key, {label}]) => [label, key]));
+
+            return rows.map(row => {
+                if (!row.trim()) return null; // Ignore blank lines
+                const matchResult = row.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g);
+                if (!matchResult) return null;
+
+                const cols = matchResult.map(col => col.replace(/"/g, ''));
+                if (cols.length < 5) return null;
+                const id = new Date(cols[0]).getTime() + Math.random();
+                return {
+                    id: id, date: cols[0], subject: cols[1], bloomLevel: bloomLabelToKey[cols[2]] || 'remembering',
+                    tags: cols[3] ? cols[3].split(',').map(t => t.trim()) : [],
+                    durationMs: parseFloat(cols[4]) * 60000,
+                    notes: cols[5] || '',
+                    history: [{ timestamp: id, event: 'Session imported from CSV' }],
+                    log: { startTime: id, endTime: id + parseFloat(cols[4]) * 60000, totalPauseMs: 0, intervals: [] }
+                };
+            }).filter(Boolean);
+        }
+
+    })();
+    </script>
+</body>
+</html>
+
+
